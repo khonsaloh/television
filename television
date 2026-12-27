@@ -26,6 +26,7 @@ mkdir -p "${favs_file%/*}"
 : "${onlyaudio:=alt-a}"
 : "${getlink:=alt-l}"
 : "${favschan:=alt-f}"
+: "${refreshcache:=alt-r}"
 
 # Resolve absolute path using pure POSIX parameter expansion
 case "$0" in
@@ -93,6 +94,7 @@ help() {
     printf '%s\t%s\n' " ${onlyaudio}" "play only audio"
     printf '%s\t%s\n' " ${getlink}" "get stream link"
     printf '%s\t%s\n' " ${favschan}" "add channel to favorites"
+    printf '%s\t%s\n' " ${refreshcache}" "refresh channel cache"
 }
 
 _update() {
@@ -119,15 +121,17 @@ _update() {
 
 _run_fzf() {
     _prompt="$1"
-    _hdr="$(_colorize "[${playvid}] Play [Escape] Exit [${detachplayer}] Detach [${onlyaudio}] Audio [${getlink}] Link [${favschan}] Fav")"
+    shift
+    _hdr="$(_colorize "[${playvid}] Play [Escape] Exit [${detachplayer}] Detach [${onlyaudio}] Audio [${getlink}] Link [${favschan}] Fav [${refreshcache}] Refresh")"
     $menu --with-nth="1..-2" \
         --bind "$playvid:execute('$SELF' --play {})" \
         --bind "$onlyaudio:execute('$SELF' --audio {})" \
         --bind "$getlink:execute('$SELF' --link {})" \
         --bind "$detachplayer:execute('$SELF' --detach {})" \
         --bind "$favschan:execute('$SELF' --fav {})" \
+        --bind "$refreshcache:become('$SELF' -R ${TELE_MODE:-})" \
         --prompt "$_prompt" \
-        --header="$_hdr"
+        --header="$_hdr" "$@"
 }
 
 _fetch_tdt_cached() {
@@ -152,12 +156,14 @@ _fetch_tdt_cached() {
 }
 
 _radio() {
+    TELE_MODE="-r"; export TELE_MODE
     _cfile=$(_fetch_tdt_cached "radio" "https://www.tdtchannels.com/lists/radio.json") || exit 1
     _run_fzf 'radio: ' < "$_cfile"
     tput cnorm 2>/dev/null
 }
 
 _tdt_channels() {
+    TELE_MODE="-e"; export TELE_MODE
     _cfile=$(_fetch_tdt_cached "tv" "https://www.tdtchannels.com/lists/tv.json") || exit 1
     _run_fzf 'TDT: ' < "$_cfile"
 }
@@ -171,6 +177,7 @@ _download_playlist() {
 }
 
 _favorites() {
+    TELE_MODE="-f"; export TELE_MODE
     if [ ! -s "$favs_file" ]; then
         printf '%s\n' "You don't have any favorites yet"
         exit 0
@@ -192,6 +199,12 @@ _edit_favorites() {
 _show_version() {
     printf '%s\t%s\n' "${0##*/} ${version}" "powered by https://github.com/khonsaloh/television"
 }
+
+# Handle -R (force cache refresh) even when combined like: television -R -e
+if [ "$1" = "-R" ]; then
+    rm -f "${TMPDIR:-/tmp}/television_"*.txt
+    shift
+fi
 
 # Internal subshell actions for fzf bindings
 case "$1" in
