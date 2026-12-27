@@ -116,39 +116,39 @@ _update() {
     exit 0
 }
 
+_run_fzf() {
+    _prompt="$1"
+    _hdr="$(_colorize "[${playvid}] Play [Escape] Exit [${detachplayer}] Detach [${onlyaudio}] Audio [${getlink}] Link [${favschan}] Fav")"
+    $menu --with-nth="1..-2" \
+        --bind "$playvid:execute('$SELF' --play {})" \
+        --bind "$onlyaudio:execute('$SELF' --audio {})" \
+        --bind "$getlink:execute('$SELF' --link {})" \
+        --bind "$detachplayer:execute('$SELF' --detach {})" \
+        --bind "$favschan:execute('$SELF' --fav {})" \
+        --prompt "$_prompt" \
+        --header="$_hdr"
+}
+
 _radio() {
     data=$(curl -sfL -A "Mozilla/5.0" 'https://www.tdtchannels.com/lists/radio.json' |
-        jq -r '.countries[].ambits[].channels[] | select(.options | length > 0) | "\(.name // "N/A")\t\(.options[0].url)"' 2>/dev/null)
-
+        jq -r '.countries[] as $c | $c.ambits[] as $a | $a.channels[] | select(.options | length > 0) | "\(.name // "N/A")\t\($a.name // "N/A")\t\($c.name // "ES")\t\(.options[0].url)"' 2>/dev/null |
+        awk -F"	" -v max="${COLUMN_SIZE:-80}" '{ wn=int(max/3); wa=int(max/5); printf "%-*s | %-*s | %-10s  %s\n", wn, substr($1,1,wn), wa, substr($2,1,wa), substr($3,1,10), $4 }')
     [ -z "$data" ] && { printf 'Error getting radio data\n'; exit 1; }
-
-    while true; do
-        selection=$(printf '%s\n' "$data" | $menu --with-nth="1" -d "$TAB" --prompt='radio: ')
-        [ -z "$selection" ] && { tput cnorm 2>/dev/null; exit 0; }
-        chan_name="${selection%%"$TAB"*}"
-        chan_url="${selection#*"$TAB"}"
-        _open_stream "$chan_name" "$chan_url"
-    done
+    printf '%s\n' "$data" | _run_fzf 'radio: '
+    tput cnorm 2>/dev/null
 }
 
 _tdt_channels() {
     data=$(curl -Lsf -A "Mozilla/5.0" 'https://www.tdtchannels.com/lists/tv.json' |
-        jq -r '.countries[].ambits[].channels[] | select(.options | length > 0) | "\(.name // "N/A")\t\(.options[0].url)"' 2>/dev/null)
-
+        jq -r '.countries[] as $c | $c.ambits[] as $a | $a.channels[] | select(.options | length > 0) | "\(.name // "N/A")\t\($a.name // "N/A")\t\($c.name // "ES")\t\(.options[0].url)"' 2>/dev/null |
+        awk -F"	" -v max="${COLUMN_SIZE:-80}" '{ wn=int(max/3); wa=int(max/5); printf "%-*s | %-*s | %-10s  %s\n", wn, substr($1,1,wn), wa, substr($2,1,wa), substr($3,1,10), $4 }')
     [ -z "$data" ] && { printf 'Error getting TDTChannels data\n'; exit 1; }
-
-    while true; do
-        selection=$(printf '%s\n' "$data" | $menu --delimiter="$TAB" --with-nth="1" --prompt='TDT: ')
-        [ -z "$selection" ] && exit 0
-        chan_name="${selection%%"$TAB"*}"
-        chan_url="${selection#*"$TAB"}"
-        _open_stream "$chan_name" "$chan_url"
-    done
+    printf '%s\n' "$data" | _run_fzf 'TDT: '
 }
 
 _download_playlist() {
     url=$(curl -Lsf 'https://raw.githubusercontent.com/iptv-org/iptv/master/README.md' |
-        grep -oE 'https://iptv-org\.github\.io/iptv/[^ )">]+\.m3u' |
+        grep -oE 'https://iptv-org\.github\.io/iptv/[^ )"]+\.m3u' |
         sort -u |
         $menu --prompt='playlist: ') &&
         curl -sfL "$url" -O && printf 'Downloaded %s\n' "${url##*/}"
@@ -159,12 +159,7 @@ _favorites() {
         printf '%s\n' "You don't have any favorites yet"
         exit 0
     fi
-
-    while true; do
-        selection=$($menu --with-nth="1..-2" < "$favs_file")
-        [ -z "$selection" ] && exit 0
-        _open_stream "${selection%%  *}" "${selection##* }"
-    done
+    _run_fzf 'Favs: ' < "$favs_file"
 }
 
 _edit_favorites() {
@@ -206,10 +201,14 @@ case "$1" in
         shift
         line="$*"
         printf '%s\n' "Fetching channel..."
-        tput civis 2>/dev/null
-        printf '%s\n' "${line%%  *}"
-        mpv "${line##* }" --no-video --really-quiet --force-media-title="${line%%  *}"
-        tput cnorm 2>/dev/null
+        if [ -n "$TERMUX_VERSION" ] && ! command -v mpv >/dev/null 2>&1; then
+            termux-open --content-type "audio/*" "${line##* }"
+        else
+            tput civis 2>/dev/null
+            printf '%s\n' "${line%%  *}"
+            mpv "${line##* }" --no-video --really-quiet --force-media-title="${line%%  *}"
+            tput cnorm 2>/dev/null
+        fi
         exit 0
         ;;
     --link)
@@ -222,7 +221,7 @@ case "$1" in
         ;;
     --fav)
         shift
-        printf '%s\n' "$*" >> "$favs_file"
+        grep -qxF "$*" "$favs_file" 2>/dev/null || printf '%s\n' "$*" >> "$favs_file"
         exit 0
         ;;
     -h|--help)
@@ -327,4 +326,11 @@ HEADER_TV="$(_colorize "[${playvid}] Play channel [Escape] Exit
 "
 
 # Direct file descriptor redirection into fzf (zero shell RAM allocation, instant startup)
-$menu --with-nth="1..-2"     --bind "$playvid:execute("$SELF" --play {})"     --bind "$onlyaudio:execute("$SELF" --audio {})"     --bind "$getlink:execute("$SELF" --link {})"     --bind "$detachplayer:execute("$SELF" --detach {})"     --bind "$favschan:execute("$SELF" --fav {})"     --prompt "Search: "     --header="${HEADER_TV}" -q "${*:-}" < "$channel_cache"
+$menu --with-nth="1..-2" \
+    --bind "$playvid:execute('$SELF' --play {})" \
+    --bind "$onlyaudio:execute('$SELF' --audio {})" \
+    --bind "$getlink:execute('$SELF' --link {})" \
+    --bind "$detachplayer:execute('$SELF' --detach {})" \
+    --bind "$favschan:execute('$SELF' --fav {})" \
+    --prompt "Search: " \
+    --header="${HEADER_TV}" -q "${*:-}" < "$channel_cache"
