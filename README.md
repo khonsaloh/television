@@ -26,7 +26,7 @@ Watch television (IPTV) and listen to world/Spanish radio over the internet with
 
 # Features
 
-1. Access to more than 7,000 live open TV channels worldwide (`iptv-org`), Spanish TDT (`TDTChannels`), and 1,500+ top world radio stations (`Radio Browser`).
+1. Access to more than 7,000 live open TV channels worldwide (`iptv-org`), Spanish TDT (`TDTChannels`), and 50,000+ live world radio stations (`Radio Browser`).
 2. 100% legal, free, and written in pure POSIX `sh` with zero-memory `fzf` file redirection.
 3. Fast 24-hour local caching (`--compressed --http2`) with instant refresh (`-R` or `alt-r`).
 4. Unified favorites (`alt-f`, duplicate-free) across global TV, Spanish TDT, and Radio.
@@ -58,7 +58,7 @@ notify-send - desktop notification when copying stream URL (alt-l)
 options for television:
  -r     for radio (TDTChannels Spain with region/country columns)
  -e     for TV channels focused on Spain (TDTChannels with region/country columns)
- -w     for world radio (Radio Browser top 1,500 stations)
+ -w     for world radio (Radio Browser full catalog)
  -d     for downloading an iptv-org m3u playlist
  -f     to choose from favorites
  -E     to edit the favorites file
