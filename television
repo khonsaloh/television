@@ -129,21 +129,36 @@ _run_fzf() {
         --header="$_hdr"
 }
 
+_fetch_tdt_cached() {
+    _kind="$1"
+    _url="$2"
+    _cache="${TMPDIR:-/tmp}/television_${_kind}_${USER:-$(id -u)}.txt"
+    if [ ! -s "$_cache" ] || [ -n "$(find "$_cache" -mmin +1440 2>/dev/null)" ]; then
+        _tmp=$(mktemp) || exit 1
+        if curl -sfL -A "Mozilla/5.0" "$_url" | jq -r '
+            def pad($n): tostring | if length > $n then .[0:$n] else . + (" " * ($n - length)) end;
+            .countries[] as $c | $c.ambits[] as $a | $a.channels[] |
+            select(.options | length > 0) |
+            "\(.name // "N/A" | pad(28)) | \($a.name // "N/A" | pad(18)) | \($c.name // "ES" | pad(10))  \(.options[0].url)"
+        ' > "$_tmp" 2>/dev/null && [ -s "$_tmp" ]; then
+            mv -f "$_tmp" "$_cache"
+        else
+            rm -f "$_tmp"
+            [ -s "$_cache" ] || { printf 'Error getting %s data\n' "$_kind"; exit 1; }
+        fi
+    fi
+    printf '%s' "$_cache"
+}
+
 _radio() {
-    data=$(curl -sfL -A "Mozilla/5.0" 'https://www.tdtchannels.com/lists/radio.json' |
-        jq -r '.countries[] as $c | $c.ambits[] as $a | $a.channels[] | select(.options | length > 0) | "\(.name // "N/A")\t\($a.name // "N/A")\t\($c.name // "ES")\t\(.options[0].url)"' 2>/dev/null |
-        awk -F"	" -v max="${COLUMN_SIZE:-80}" '{ wn=int(max/3); wa=int(max/5); printf "%-*s | %-*s | %-10s  %s\n", wn, substr($1,1,wn), wa, substr($2,1,wa), substr($3,1,10), $4 }')
-    [ -z "$data" ] && { printf 'Error getting radio data\n'; exit 1; }
-    printf '%s\n' "$data" | _run_fzf 'radio: '
+    _cfile=$(_fetch_tdt_cached "radio" "https://www.tdtchannels.com/lists/radio.json") || exit 1
+    _run_fzf 'radio: ' < "$_cfile"
     tput cnorm 2>/dev/null
 }
 
 _tdt_channels() {
-    data=$(curl -Lsf -A "Mozilla/5.0" 'https://www.tdtchannels.com/lists/tv.json' |
-        jq -r '.countries[] as $c | $c.ambits[] as $a | $a.channels[] | select(.options | length > 0) | "\(.name // "N/A")\t\($a.name // "N/A")\t\($c.name // "ES")\t\(.options[0].url)"' 2>/dev/null |
-        awk -F"	" -v max="${COLUMN_SIZE:-80}" '{ wn=int(max/3); wa=int(max/5); printf "%-*s | %-*s | %-10s  %s\n", wn, substr($1,1,wn), wa, substr($2,1,wa), substr($3,1,10), $4 }')
-    [ -z "$data" ] && { printf 'Error getting TDTChannels data\n'; exit 1; }
-    printf '%s\n' "$data" | _run_fzf 'TDT: '
+    _cfile=$(_fetch_tdt_cached "tv" "https://www.tdtchannels.com/lists/tv.json") || exit 1
+    _run_fzf 'TDT: ' < "$_cfile"
 }
 
 _download_playlist() {
