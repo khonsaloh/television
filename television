@@ -9,7 +9,7 @@ for dep in fzf curl jq awk; do
     }
 done
 
-version="2.7.1"
+version="2.8.0"
 main_url="https://iptv-org.github.io/iptv/index.m3u"
 menu="fzf -e -i --layout=reverse --cycle --inline-info --border=${BORDER:-sharp}"
 
