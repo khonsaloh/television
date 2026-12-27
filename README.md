@@ -1,47 +1,45 @@
 ## Buy me a coffee
-<a href="https://www.paypal.me/60nza10"><img src="https://img.shields.io/badge/don-paypal-blue"></a> 
+<a href="https://www.paypal.me/60nza10"><img src="https://img.shields.io/badge/don-paypal-blue"></a>
 
 ##
 <p align="center">
-<img src="./assets/sample.gif" alt="sample" width="100%">>
+<img src="./assets/sample.gif" alt="sample" width="100%">
 </p>
 
 # television
 
-watch television (iptv) and listen to radio over the internet
+Watch television (IPTV) and listen to world/Spanish radio over the internet with zero-memory streaming and instant 24h caching.
 
-## [documentación en español](./léeme.md)
+## [documentacion en espanol](./léeme.md)
 
 ## Table of Contents
-- [Features](#Features)
-- [Usage](#Usage)
-- [Dependencies](#Dependencies)
-- [Installation](#Installation)
-  - [Linux](#linuxmacbsd)
-  - [Mac](#linuxmacbsd)
-  - [Bsd](#linuxmacbsd)
-  - [Android](#android)
+- [Features](#features)
+- [Usage](#usage)
+- [Dependencies](#dependencies)
+- [Installation](#installation)
+  - [Linux / Mac / BSD](#linuxmacbsd)
+  - [Android (Termux)](#android)
   - [Windows](#windows)
 - [Contribution](#contribution)
 - [Credits](#credits)
 - [License](#license)
 
+# Features
 
-# Features:
-
-1. Access granted to more than 7000 tv channels from over the world
-2. It is legal and free
-3. possibility to customize favorites
-4. rated r content did not was removed! be aware!
-5. support for several players out of the box
+1. Access to more than 7,000 live open TV channels worldwide (`iptv-org`), Spanish TDT (`TDTChannels`), and 1,500+ top world radio stations (`Radio Browser`).
+2. 100% legal, free, and written in pure POSIX `sh` with zero-memory `fzf` file redirection.
+3. Fast 24-hour local caching (`--compressed --http2`) with instant refresh (`-R` or `alt-r`).
+4. Unified favorites (`alt-f`, duplicate-free) across global TV, Spanish TDT, and Radio.
+5. Rated-R content is not filtered; please be aware.
+6. Out-of-the-box support for `mpv` on desktop and `termux-open` (VLC/MPV) on Android.
 
 # Dependencies
 
 ### Essential
 
 ```text
-- a player able to play m3u8 files
-- gawk
+- A player able to play m3u8/audio streams (mpv by default on desktop, termux-open on Android)
+- awk (gawk / mawk / busybox awk)
 - curl
 - jq
 - fzf
@@ -50,29 +48,35 @@ watch television (iptv) and listen to radio over the internet
 ### Optional
 
 ```text
-xdotool - swallow terminal window 
-diff - check updates
-patch - update script
-grep - download playlist
+xdotool     - hide terminal window while playing on X11
+notify-send - desktop notification when copying stream URL (alt-l)
 ```
 
 # Usage
 
 ```text
 options for television:
- -r     for radio
- -d     for download the m3u file
- -e     for channels focused on spanish language
+ -r     for radio (TDTChannels Spain with region/country columns)
+ -e     for TV channels focused on Spain (TDTChannels with region/country columns)
+ -w     for world radio (Radio Browser top 1,500 stations)
+ -d     for downloading an iptv-org m3u playlist
  -f     to choose from favorites
  -E     to edit the favorites file
- -u     for update this script
- -v     for print version
- [noflag] for tv global search
- ```
+ -R     to force refresh the 24h channel cache (can be combined: television -R -e)
+ -u     to update this script
+ -v     to print version
+ [noflag] for global TV search
+
+keybinds inside fzf:
+ enter  play video
+ alt-d  detach player
+ alt-a  play only audio
+ alt-l  get stream link
+ alt-f  add channel to favorites (duplicate-free)
+ alt-r  refresh cache and reload menu
+```
 
 # Installation
-
-#### any of the methods listed below should work
 
 ### Linux/Mac/Bsd
 
@@ -85,45 +89,46 @@ sudo chmod +x /usr/local/bin/television
 
 ### Android
 
-Install termux [(Guide)](https://termux.com/), and a video player capable of streaming urls (mpv and vlc from play store or fdroid work fine, but there are several out there)
+Install [Termux](https://termux.dev) and a video/audio player capable of streaming URLs (MPV or VLC work fine):
 
 ```sh
 pkg install jq fzf curl gawk -y
-curl https://raw.githubusercontent.com/khonsaloh/television/master/television -O
+curl -L "https://raw.githubusercontent.com/khonsaloh/television/master/television" -o television
 chmod +x television
 ```
-I recommend [termux widget](https://wiki.termux.com/wiki/Termux:Widget) for convenience and speed
+I recommend [Termux:Widget](https://wiki.termux.com/wiki/Termux:Widget) for convenience and speed.
 
 ### Windows
 
-* Download and install [dependencies](#Dependencies)
-* Download and install [git bash](https://git-scm.com/downloads)
-* Open git bash by right-clicking and choosing "Run as administrator"
-* Run the following commands
+* Download and install [dependencies](#dependencies)
+* Download and install [Git Bash](https://git-scm.com/downloads)
+* Open Git Bash as Administrator and run:
 
 ```sh
 git clone https://github.com/khonsaloh/television.git
 cd television
-mkdir -p "$(USERPROFILE)/.cache"
-cp television $WINDIR/system32/television
+mkdir -p "$USERPROFILE/.cache"
+cp television "$WINDIR/system32/television"
 ```
 
 ## Uninstall
-Just remove it from path
+Just remove `television` from your `$PATH`.
 
 ## Contribution
 
-contributors are welcome, just make a pr to the dev branch
-if there is a radio station or tv channel you'd like to add send a petition to [TDTChannels](https://github.com/LaQuay/TDTChannels) or [iptv](https://github.com/iptv-org/iptv)
+Contributors are welcome—make a pull request to the `dev` branch.
+If there is a radio station or TV channel you would like to add, send a request to [TDTChannels](https://github.com/LaQuay/TDTChannels), [iptv-org](https://github.com/iptv-org/iptv), or [Radio Browser](https://www.radio-browser.info).
 
 # Credits
 
-[playlistmanager](https://github.com/jonniek/mpv-playlistmanager): the playlist_manager branch
-#### for the actual urls:
+[playlistmanager](https://github.com/jonniek/mpv-playlistmanager): the `playlist_manager` branch.
+
+#### For the stream sources:
 
 - [TDTChannels](https://github.com/LaQuay/TDTChannels)
-- [iptv](https://github.com/iptv-org/iptv)
+- [iptv-org](https://github.com/iptv-org/iptv)
+- [Radio Browser](https://www.radio-browser.info)
 
 ## License
 
-The content of this repository is licensed under the MIT Licence. Basically, that gives you the right to use, copy, modify, etc. the content how you see fit. You can read the full licence terms here ([https://opensource.org/licenses/MIT](https://opensource.org/licenses/MIT)).
+The content of this repository is licensed under the MIT License ([MIT](https://opensource.org/licenses/MIT)).
