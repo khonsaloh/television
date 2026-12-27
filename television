@@ -82,6 +82,8 @@ help() {
     printf '%s\n' "options for ${0##*/}:"
     printf '\033[1;33m%s \033[0m \t%s \n' " -r" "for radio (TDTChannels)"
     printf '\033[1;33m%s \033[0m \t%s \n' " -e" "for channels focused on spanish language (TDTChannels)"
+    printf '\033[1;33m%s \033[0m \t%s \n' " -w" "for world radio (Radio Browser)"
+    printf '\033[1;33m%s \033[0m \t%s \n' " -p" "for free FAST channels ES (Pluto TV / Samsung TV Plus)" 
     printf '\033[1;33m%s \033[0m \t%s \n' " -d" "for download an iptv-org m3u playlist"
     printf '\033[1;33m%s \033[0m \t%s \n' " -f" "to choose from favorites"
     printf '\033[1;33m%s \033[0m \t%s \n' " -E" "to edit the favorites file"
@@ -140,7 +142,7 @@ _fetch_tdt_cached() {
     _cache="${TMPDIR:-/tmp}/television_${_kind}_${USER:-$(id -u)}.txt"
     if [ ! -s "$_cache" ] || [ -n "$(find "$_cache" -mmin +1440 2>/dev/null)" ]; then
         _tmp=$(mktemp) || exit 1
-        if curl --compressed --http2 -sfL -A "Mozilla/5.0" "$_url" | jq -r '
+        if { curl --compressed -sL -A "Mozilla/5.0" "https://i.mjh.nz/PlutoTV/es.m3u8"; echo; curl --compressed -sL -A "Mozilla/5.0" "https://i.mjh.nz/SamsungTVPlus/es.m3u8"; } | jq -r '
             def pad($n): tostring | if length > $n then .[0:$n] else . + (" " * ($n - length)) end;
             .countries[] as $c | $c.ambits[] as $a | $a.channels[] |
             select(.options | length > 0) |
@@ -166,6 +168,26 @@ _tdt_channels() {
     TELE_MODE="-e"; export TELE_MODE
     _cfile=$(_fetch_tdt_cached "tv" "https://www.tdtchannels.com/lists/tv.json") || exit 1
     _run_fzf 'TDT: ' < "$_cfile"
+}
+
+_world_radio() {
+    TELE_MODE="-w"; export TELE_MODE
+    _cache="${TMPDIR:-/tmp}/television_wradio_${USER:-$(id -u)}.txt"
+    if [ ! -s "$_cache" ] || [ -n "$(find "$_cache" -mmin +1440 2>/dev/null)" ]; then
+        printf '%s\n' "Updating world radio list..."
+        _tmp=$(mktemp) || exit 1
+        if curl --compressed --http2 -sfL -A "television/2.7" "https://de1.api.radio-browser.info/json/stations/topvote/1500" | jq -r '
+            def pad($n): tostring | if length > $n then .[0:$n] else . + (" " * ($n - length)) end;
+            .[] | select(.url_resolved != null and .url_resolved != "") |
+            "\(.name // "N/A" | pad(28)) | \((.tags // "Radio") | split(",")[0] | pad(16)) | \(.countrycode // "INT" | pad(4))  \(.url_resolved)"
+        ' > "$_tmp" 2>/dev/null && [ -s "$_tmp" ]; then
+            mv -f "$_tmp" "$_cache"
+        else
+            rm -f "$_tmp"
+            [ -s "$_cache" ] || { printf 'Error getting Radio Browser data\n'; exit 1; }
+        fi
+    fi
+    _run_fzf 'WorldRadio: ' < "$_cache"
 }
 
 _download_playlist() {
@@ -279,6 +301,10 @@ case "$1" in
         ;;
     -e)
         _tdt_channels
+        exit 0
+        ;;
+    -w)
+        _world_radio
         exit 0
         ;;
     -R)
