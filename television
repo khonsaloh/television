@@ -135,7 +135,7 @@ _fetch_tdt_cached() {
     _cache="${TMPDIR:-/tmp}/television_${_kind}_${USER:-$(id -u)}.txt"
     if [ ! -s "$_cache" ] || [ -n "$(find "$_cache" -mmin +1440 2>/dev/null)" ]; then
         _tmp=$(mktemp) || exit 1
-        if curl -sfL -A "Mozilla/5.0" "$_url" | jq -r '
+        if curl --compressed --http2 -sfL -A "Mozilla/5.0" "$_url" | jq -r '
             def pad($n): tostring | if length > $n then .[0:$n] else . + (" " * ($n - length)) end;
             .countries[] as $c | $c.ambits[] as $a | $a.channels[] |
             select(.options | length > 0) |
@@ -292,7 +292,7 @@ fi
 if [ "$need_download" -eq 1 ]; then
     printf '%s\n' "Updating channel list..."
     tmp_build=$(mktemp "$tmp_dir/television_build.XXXXXX") || exit 1
-    if curl "$main_url" --compressed -sfL | awk -v max="${COLUMN_SIZE:-80}" '
+    if curl "$main_url" --compressed --http2 -sfL | LC_ALL=C awk -v max="${COLUMN_SIZE:-80}" '
     /^#EXTINF:/ {
         group = "N/A"
         country = "N/A"
