@@ -11,7 +11,7 @@
 Solucion multiplataforma ligera para ver television (IPTV / TDT) y escuchar radio mundial o espanola a traves de red en POSIX `sh`.
 
 # caracteristicas:
-1. Acceso a mas de 7.000 canales televisivos en abierto de todo el mundo (`iptv-org`), TDT espanola (`TDTChannels`) y mas de 50.000 emisoras de radio mundial (`Radio Browser`).
+1. Acceso a mas de 7.000 canales televisivos en abierto de todo el mundo (`iptv-org`), TDT espanola (`TDTChannels`) y mas de 70.000 emisoras de radio mundial (cache persistente hasta usar `-R` / `alt-r`) (`Radio Browser`).
 2. Totalmente legal y gratuito.
 3. Acceso rapido a emisoras y canales de Espana con columnas de Comunidad / Ambito y Pais.
 4. Cache local inteligente de 24 horas (`--compressed --http2`) con refresco instantaneo (`-R` o `alt-r`).

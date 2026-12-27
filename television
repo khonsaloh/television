@@ -140,7 +140,7 @@ _fetch_tdt_cached() {
     _kind="$1"
     _url="$2"
     _cache="${TMPDIR:-/tmp}/television_${_kind}_${USER:-$(id -u)}.txt"
-    if [ ! -s "$_cache" ] || [ -n "$(find "$_cache" -mmin +1440 2>/dev/null)" ]; then
+    if [ ! -s "$_cache" ]; then
         _tmp=$(mktemp) || exit 1
         if { curl --compressed -sL -A "Mozilla/5.0" "https://i.mjh.nz/PlutoTV/es.m3u8"; echo; curl --compressed -sL -A "Mozilla/5.0" "https://i.mjh.nz/SamsungTVPlus/es.m3u8"; } | jq -r '
             def pad($n): tostring | if length > $n then .[0:$n] else . + (" " * ($n - length)) end;
@@ -176,10 +176,10 @@ _world_radio() {
     if [ ! -s "$_cache" ] || [ -n "$(find "$_cache" -mmin +1440 2>/dev/null)" ]; then
         printf '%s\n' "Updating world radio list..."
         _tmp=$(mktemp) || exit 1
-        if curl --compressed --http2 -sfL -A "television/2.7" "https://de1.api.radio-browser.info/json/stations/search?hidebroken=true" | jq -r '
+        if curl --compressed --http2 -sfL -A "television/2.7" "https://de1.api.radio-browser.info/json/stations?limit=100000&hidebroken=true" | jq -r '
             def pad($n): tostring | if length > $n then .[0:$n] else . + (" " * ($n - length)) end;
-            .[] | select(.url_resolved != null and .url_resolved != "") |
-            "\(.name // "N/A" | pad(28)) | \((.tags // "Radio") | split(",")[0] | pad(16)) | \(.countrycode // "INT" | pad(4))  \(.url_resolved)"
+            .[] | select(.lastcheckok == 1 and .url_resolved != null and .url_resolved != "") |
+            "\(.name // "N/A" | pad(28)) | \(((.tags // "") | if . == "" then "Radio" else split(",")[0] end) | pad(16)) | \(.countrycode // "INT" | pad(4))  \(.url_resolved)"
         ' > "$_tmp" 2>/dev/null && [ -s "$_tmp" ]; then
             mv -f "$_tmp" "$_cache"
         else
